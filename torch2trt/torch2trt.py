@@ -7,6 +7,7 @@ import numpy as np
 import tensorrt as trt
 import torch
 
+from .build_options import apply_build_options, save_timing_cache
 from .dataset import Dataset, ListDataset
 from .dataset_calibrator import (
     DEFAULT_CALIBRATION_ALGORITHM,
@@ -654,6 +655,9 @@ def torch2trt(
     fp16_op_block_list=None,
     int8_op_block_list=None,
     int8_calibration_eps=None,
+    builder_optimization_level=None,
+    tiling_optimization_level=None,
+    timing_cache_path=None,
     **kwargs,
 ):
 
@@ -909,6 +913,15 @@ def torch2trt(
     if avg_timing_iterations is not None:
         config.avg_timing_iterations = avg_timing_iterations
 
+    # Optional speed-for-build-time settings; see build_options.py. None leaves
+    # TensorRT's own default in place.
+    apply_build_options(
+        config,
+        builder_optimization_level=builder_optimization_level,
+        tiling_optimization_level=tiling_optimization_level,
+        timing_cache_path=timing_cache_path,
+    )
+
     # Precision flags only exist while TensorRT supports weak typing; on 11.x the
     # graph was already cast above (FP16) or carries Q/DQ (INT8).
     if fp16_mode and WEAK_TYPING_AVAILABLE:
@@ -995,6 +1008,8 @@ def torch2trt(
             else " See the TensorRT log above for the cause."
         )
         raise RuntimeError("TensorRT failed to build an engine." + detail)
+
+    save_timing_cache(config, timing_cache_path)
 
     module_trt = TRTModule(
         engine,
