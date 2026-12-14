@@ -1,3 +1,4 @@
+import pytest
 import torch
 
 from torch2trt.flattener import Flattener
@@ -178,3 +179,28 @@ def test_flattener_keeps_integer_tensors():
     assert flattener.size == 3
     assert y[0] is x[0]
     assert y[2] is x[2]
+
+
+def test_calibration_arrays_rejects_scalar_inputs():
+    from torch2trt.precision import calibration_arrays
+
+    item = (torch.zeros(1, 3), torch.tensor(5, dtype=torch.int64))
+    flattener = Flattener.from_value(item)
+
+    with pytest.raises(ValueError, match=r"'tokens'.*0-d torch\.int64"):
+        calibration_arrays([item], flattener, ["x", "tokens"])
+
+
+def test_calibration_arrays_stacks_integer_inputs():
+    from torch2trt.precision import calibration_arrays
+
+    items = [
+        (torch.zeros(1, 3), torch.full((1, 4), i, dtype=torch.int32)) for i in range(2)
+    ]
+    flattener = Flattener.from_value(items[0])
+
+    arrays = calibration_arrays(items, flattener, ["x", "tokens"])
+
+    assert arrays["x"].shape == (2, 3)
+    assert arrays["tokens"].shape == (2, 4)
+    assert arrays["tokens"].dtype.name == "int32"
