@@ -161,3 +161,20 @@ def test_flattener_heterogeneous():
     assert z["b"][2][0] is t5
     assert isinstance(z["b"][2][1], dict)
     assert z["b"][2][1]["a"] is t6
+
+
+def test_flattener_keeps_integer_tensors():
+
+    x = (
+        torch.zeros(1, 1, dtype=torch.long),
+        torch.ones(3),
+        torch.zeros(2, dtype=torch.int32),
+    )
+
+    flattener = Flattener.from_value(x)
+
+    y = flattener.flatten(x)
+
+    assert flattener.size == 3
+    assert y[0] is x[0]
+    assert y[2] is x[2]
