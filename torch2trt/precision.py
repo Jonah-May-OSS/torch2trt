@@ -134,6 +134,15 @@ def calibration_arrays(calib_dataset, flattener, input_names):
                 f"takes {len(input_names)} inputs."
             )
         for name, tensor in zip(input_names, tensors, strict=False):
+            if tensor.dim() == 0:
+                # Items are stacked along axis 0, which a scalar does not have.
+                # Guessing a batch axis would hand the quantizer a shape the
+                # graph never sees, so make the caller give the input a real one.
+                raise ValueError(
+                    f"Calibration item {index} gives input {name!r} as a 0-d "
+                    f"{tensor.dtype} tensor; calibration needs at least one "
+                    "dimension to stack items along (e.g. shape (1,))."
+                )
             columns[name].append(tensor.detach().cpu().numpy())
     if not any(columns.values()):
         raise ValueError("Calibration dataset is empty.")

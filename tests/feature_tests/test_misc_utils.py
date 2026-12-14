@@ -44,3 +44,12 @@ def test_an_unsupported_trt_location_raises():
     """As above, on the way back: the object was passed as ``device=``."""
     with pytest.raises(TypeError, match="not supported by torch"):
         torch_device_from_trt(object())
+
+
+@pytest.mark.skipif(not hasattr(trt, "int64"), reason="TensorRT < 10 has no INT64")
+def test_int64_round_trips_between_torch_and_trt():
+    """Engines with int64 I/O (token ids, an argmax) must be runnable."""
+    from torch2trt.misc_utils import torch_dtype_from_trt, torch_dtype_to_trt
+
+    assert torch_dtype_to_trt(torch.int64) == trt.int64
+    assert torch_dtype_from_trt(trt.int64) == torch.int64

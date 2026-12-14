@@ -1,10 +1,15 @@
 import torch
 
+# Integer tensors count as engine I/O too: a module that takes token ids or a
+# position and returns an argmax has int32/int64 inputs and outputs, and
+# leaving them out of the schema drops them from the export (the exported
+# graph then has fewer inputs than input_names, and the build fails indexing
+# the dynamic axes). TensorRT 10+ carries INT32 and INT64 I/O natively.
+_IO_DTYPES = (torch.half, torch.float, torch.bool, torch.int32, torch.int64)
+
 
 def _default_condition(x):
-    return isinstance(x, torch.Tensor) and (
-        x.dtype is torch.half or x.dtype is torch.float or x.dtype == torch.bool
-    )
+    return isinstance(x, torch.Tensor) and x.dtype in _IO_DTYPES
 
 
 def _make_schema_from_value(value, condition=_default_condition, size=0):

@@ -12,6 +12,8 @@ def torch_dtype_to_trt(dtype):
         return trt.int8
     elif dtype == torch.int32:
         return trt.int32
+    elif trt_version() >= "10.0" and dtype == torch.int64:
+        return trt.int64
     elif dtype == torch.float16:
         return trt.float16
     elif dtype == torch.float32:
@@ -27,6 +29,10 @@ def torch_dtype_from_trt(dtype):
         return torch.bool
     elif dtype == trt.int32:
         return torch.int32
+    elif trt_version() >= "10.0" and dtype == trt.int64:
+        # TensorRT 10 carries INT64 engine I/O (token ids, argmax results);
+        # without this an engine with an int64 output cannot be run.
+        return torch.int64
     elif dtype == trt.float16:
         return torch.float16
     elif dtype == trt.float32:
