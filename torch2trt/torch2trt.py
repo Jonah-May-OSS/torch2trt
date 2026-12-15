@@ -658,6 +658,7 @@ def torch2trt(
     builder_optimization_level=None,
     tiling_optimization_level=None,
     timing_cache_path=None,
+    builder_flags=None,
     **kwargs,
 ):
 
@@ -938,6 +939,16 @@ def torch2trt(
     strict_types_flag = builder_flag("STRICT_TYPES")
     if strict_type_constraints and strict_types_flag is not None:
         config.set_flag(strict_types_flag)
+
+    # Extra flags asked for by name (e.g. VERSION_COMPATIBLE). An unknown name is
+    # an error, not a silently different engine.
+    if isinstance(builder_flags, (str, trt.BuilderFlag)):
+        builder_flags = (builder_flags,)
+    for name in builder_flags or ():
+        flag = name if isinstance(name, trt.BuilderFlag) else builder_flag(name)
+        if flag is None:
+            raise ValueError(f"TensorRT {trt.__version__} has no BuilderFlag.{name}")
+        config.set_flag(flag)
 
     calibrator = None
 
